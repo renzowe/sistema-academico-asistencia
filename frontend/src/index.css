@@ -1,0 +1,171 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ─── Tokens del sistema visual (valores RGB para admitir opacidad) ─── */
+:root {
+  color-scheme: light;
+  --c-canvas: 248 250 252;        /* fondo de la aplicación (#f8fafc) */
+  --c-surface: 255 255 255;       /* tarjetas, tablas, modales */
+  --c-surface-muted: 248 250 252; /* cabeceras de tabla, filas en hover */
+  --c-surface-subtle: 241 245 249;/* controles presionados, fondos de iconos */
+  --c-line: 226 232 240;          /* bordes (#e2e8f0) */
+  --c-line-strong: 203 213 225;   /* bordes de controles (#cbd5e1) */
+  --c-ink: 15 23 42;              /* texto principal (#0f172a) */
+  --c-ink-secondary: 51 65 85;    /* texto de cuerpo (#334155) */
+  --c-ink-muted: 100 116 139;     /* texto atenuado, 4.8:1 sobre blanco (#64748b) */
+  --c-ink-subtle: 148 163 184;    /* placeholders y decoración (no para texto) */
+
+  /* Gráficos: validados sobre superficie blanca (skill dataviz, modo claro) */
+  --viz-serie: #2a78d6;   /* serie única (azul, paso 450) */
+  --viz-pista: #e2e8f0;   /* pista neutra de barras y medidores (no es dato) */
+  --viz-critico: #d03b3b; /* estado crítico: siempre acompañado de texto */
+  --viz-grilla: #94a3b8;  /* línea de referencia (umbral) */
+}
+
+/* ─── Base ──────────────────────────────────────────────────────── */
+@layer base {
+  *, *::before, *::after {
+    box-sizing: border-box;
+  }
+
+  html {
+    @apply scroll-smooth;
+  }
+
+  body {
+    @apply bg-canvas text-ink font-sans antialiased text-sm;
+    min-height: 100vh;
+    font-feature-settings: 'cv11', 'ss01';
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    @apply font-semibold tracking-tight text-ink;
+  }
+
+  /* Casillas y radios nativos con el color de marca */
+  input[type='checkbox'],
+  input[type='radio'] {
+    @apply h-4 w-4 shrink-0 cursor-pointer;
+    accent-color: theme('colors.primary.600');
+  }
+
+  /* Foco visible y consistente para teclado en todo elemento interactivo */
+  :focus-visible {
+    outline: 2px solid theme('colors.primary.500');
+    outline-offset: 2px;
+  }
+}
+
+/* ─── Componentes base ──────────────────────────────────────────── */
+@layer components {
+  /* Superficie: blanca, borde fino y sombra apenas perceptible */
+  .card {
+    @apply bg-surface border border-line rounded-xl p-5 shadow-card;
+  }
+
+  /* Botones: una sola base, variantes por intención */
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 whitespace-nowrap
+           rounded-lg px-4 py-2 text-sm font-medium
+           transition-colors duration-150
+           focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2
+           disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none;
+  }
+  .btn-primary {
+    @apply btn bg-primary-600 text-white shadow-sm hover:bg-primary-700 active:bg-primary-800;
+  }
+  .btn-secondary {
+    @apply btn bg-surface border border-line-strong text-ink-secondary shadow-sm
+           hover:bg-surface-muted hover:text-ink;
+  }
+  .btn-ghost {
+    @apply btn text-ink-secondary hover:bg-surface-subtle hover:text-ink;
+  }
+  .btn-danger {
+    @apply btn bg-red-600 text-white shadow-sm hover:bg-red-700;
+  }
+  /* Acción compacta dentro de tablas y listas */
+  .btn-link {
+    @apply inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium
+           text-ink-secondary transition-colors hover:bg-surface-subtle hover:text-ink
+           focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500;
+  }
+
+  /* Indicador de estado (punto) */
+  .status-dot {
+    @apply inline-block w-2 h-2 rounded-full;
+  }
+
+  /* Insignia: el color siempre acompaña a un texto */
+  .badge {
+    @apply inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 text-xs font-medium whitespace-nowrap;
+  }
+
+  /* Tabla empresarial: cabecera discreta, filas separadas por líneas finas */
+  .tabla {
+    @apply w-full text-sm;
+  }
+  .tabla thead {
+    @apply bg-surface-muted text-left text-xs font-medium text-ink-muted;
+  }
+  .tabla th {
+    @apply px-4 py-2.5 font-medium whitespace-nowrap;
+  }
+  .tabla td {
+    @apply px-4 py-3 align-middle;
+  }
+  .tabla tbody tr {
+    @apply border-t border-line transition-colors;
+  }
+  .tabla tbody tr:hover {
+    @apply bg-surface-muted;
+  }
+
+  /*
+   * Tabla apilable: en pantallas angostas cada fila se muestra como tarjeta y
+   * cada celda con su etiqueta (atributo data-label). Solo cambia la
+   * presentación; el marcado sigue siendo una tabla (con roles ARIA explícitos).
+   */
+  @media (max-width: 639px) {
+    .tabla-apilable thead {
+      @apply sr-only;
+    }
+    .tabla-apilable,
+    .tabla-apilable tbody,
+    .tabla-apilable tr,
+    .tabla-apilable td {
+      display: block;
+      width: 100%;
+    }
+    .tabla-apilable tbody tr {
+      @apply space-y-2 px-4 py-3;
+    }
+    .tabla-apilable td {
+      @apply flex items-start justify-between gap-4 p-0 text-right;
+    }
+    .tabla-apilable td::before {
+      content: attr(data-label);
+      @apply shrink-0 text-left text-xs font-medium text-ink-muted;
+    }
+  }
+}
+
+/* ─── Scrollbar discreta ────────────────────────────────────────── */
+::-webkit-scrollbar        { width: 10px; height: 10px; }
+::-webkit-scrollbar-track  { background: transparent; }
+::-webkit-scrollbar-thumb  { background: #cbd5e1; border-radius: 9999px; border: 3px solid transparent; background-clip: content-box; }
+::-webkit-scrollbar-thumb:hover { background: #94a3b8; border: 3px solid transparent; background-clip: content-box; }
+
+/* ─── Barra de vigencia del QR dinámico ─────────────────────────── */
+@keyframes vaciar-barra {
+  from { transform: scaleX(1); }
+  to   { transform: scaleX(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .barra-vigencia { animation: none !important; }
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}

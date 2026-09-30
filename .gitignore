@@ -1,0 +1,36 @@
+# Variables de entorno (contienen credenciales)
+.env
+.env.*
+!.env.example
+
+# Notas locales con cuentas y contraseñas de prueba (no versionar)
+rutas-sistema.txt
+
+# Plan de implementación (documento de trabajo, no se versiona)
+plan_implementacion.md
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Node / Frontend
+node_modules/
+dist/
+dist-ssr/
+*.local
+
+# Archivos subidos (justificaciones, fase 12)
+backend/media/
+
+# Logs
+*.log
+
+# Editores y sistema operativo
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db

@@ -8,6 +8,8 @@ rutas-sistema.txt
 
 # Plan de implementación (documento de trabajo, no se versiona)
 plan_implementacion.md
+# Documentos
+Sistema_de_Asistencia.md
 
 # Python
 __pycache__/

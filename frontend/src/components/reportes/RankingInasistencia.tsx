@@ -57,7 +57,7 @@ export default function RankingInasistencia({ titulo, secciones, umbral, rutaRep
                   />
                 </div>
                 <p className="text-xs text-ink-muted">
-                  {s.estudiantes_en_riesgo} de {s.total_estudiantes} estudiantes en riesgo · {s.indicadores.total_sesiones} clases cerradas
+                  {s.estudiantes_en_riesgo} de {s.total_estudiantes} estudiantes en riesgo · {s.indicadores.total_sesiones} registros de asistencia
                 </p>
               </li>
             )

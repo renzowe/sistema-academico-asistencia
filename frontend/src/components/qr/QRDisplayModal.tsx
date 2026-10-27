@@ -1,6 +1,7 @@
 import axios from 'axios'
 import { X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import QRCode from 'react-qr-code'
 import { mensajeDeError } from '../../services/api'
 import { qrService } from '../../services/qr.service'
@@ -65,7 +66,8 @@ export default function QRDisplayModal({ sesionId, titulo, onCerrar, onRotacion 
     return () => document.removeEventListener('keydown', onKey)
   }, [onCerrar])
 
-  return (
+  // Portal a <body>: la vista a pantalla completa no hereda márgenes ni capas de la página
+  return createPortal(
     <div
       role="dialog"
       aria-modal="true"
@@ -120,6 +122,7 @@ export default function QRDisplayModal({ sesionId, titulo, onCerrar, onRotacion 
           </div>
         </>
       )}
-    </div>
+    </div>,
+    document.body,
   )
 }

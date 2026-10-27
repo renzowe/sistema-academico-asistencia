@@ -1,5 +1,6 @@
 import { X } from 'lucide-react'
 import { useEffect, useId, useRef, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 
 interface ModalProps {
   abierto: boolean
@@ -14,7 +15,8 @@ interface ModalProps {
 
 /**
  * Diálogo modal accesible: foco al abrir, Escape o clic en el fondo para
- * cerrar, y el foco vuelve al elemento que lo abrió al cerrarse.
+ * cerrar, y el foco vuelve al elemento que lo abrió al cerrarse. Se monta en
+ * <body> (portal) para que ningún contenedor altere su posición fija.
  */
 export default function Modal({ abierto, titulo, onCerrar, children, ancho = 'max-w-lg', descripcion }: ModalProps) {
   const tituloId = useId()
@@ -36,7 +38,7 @@ export default function Modal({ abierto, titulo, onCerrar, children, ancho = 'ma
 
   if (!abierto) return null
 
-  return (
+  return createPortal(
     <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto p-4 sm:items-center">
       <div className="fixed inset-0 bg-slate-900/40 animate-fade-in" onClick={onCerrar} aria-hidden="true" />
       <div
@@ -65,7 +67,8 @@ export default function Modal({ abierto, titulo, onCerrar, children, ancho = 'ma
         </div>
         <div className="px-6 pb-6 pt-4">{children}</div>
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }
 

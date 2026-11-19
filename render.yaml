@@ -1,0 +1,65 @@
+# Despliegue en Render (Fase 17): API FastAPI + sitio estático React.
+# La base de datos es PostgreSQL gestionado en Neon (DATABASE_URL).
+# Las variables marcadas con `sync: false` se completan en el panel de Render al crear el Blueprint.
+services:
+  # ─── Backend: API REST ─────────────────────────────────────────────────────
+  - type: web
+    name: asistencia-api
+    runtime: python
+    plan: free
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    # Las migraciones se aplican en cada arranque (el plan gratuito no admite preDeployCommand).
+    # Un solo proceso: el límite de intentos de login se guarda en memoria.
+    startCommand: python -m alembic upgrade head && python -m uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.14.3
+      # Hora de Perú (UTC−5, sin horario de verano). El cálculo de tardanzas, «clases de hoy»
+      # y los plazos usan la hora local del proceso; los servidores de Render están en UTC.
+      # Formato POSIX: no depende de la base de datos de zonas horarias del sistema.
+      - key: TZ
+        value: "<-05>5"
+      - key: DATABASE_URL
+        sync: false  # cadena de conexión de Neon (postgresql://...?sslmode=require)
+      - key: SECRET_KEY
+        generateValue: true
+      - key: CORS_ORIGINS
+        sync: false  # URL pública del frontend, p. ej. https://asistencia-web.onrender.com
+      - key: FRONTEND_URL
+        sync: false  # la misma URL del frontend (enlaces de los correos)
+      # Frontend y backend en dominios distintos: la cookie de sesión exige SameSite=None + Secure
+      - key: COOKIE_SECURE
+        value: "True"
+      - key: COOKIE_SAMESITE
+        value: none
+      # Render antepone un proxy: la IP real del cliente llega en X-Forwarded-For
+      - key: PROXY_HOPS_CONFIABLES
+        value: "1"
+      - key: HSTS_HABILITADO
+        value: "True"
+      - key: DOCS_HABILITADOS
+        value: "False"
+      - key: EMAIL_BACKEND
+        value: console
+      - key: EMAIL_FROM
+        value: Sistema de Asistencia <no-reply@example.com>
+
+  # ─── Frontend: aplicación React compilada ──────────────────────────────────
+  - type: web
+    name: asistencia-web
+    runtime: static
+    rootDir: frontend
+    buildCommand: npm ci && npm run build
+    staticPublishPath: dist
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: VITE_API_URL
+        sync: false  # URL pública del backend, p. ej. https://asistencia-api.onrender.com
+    # SPA: cualquier ruta (p. ej. /admin/dashboard al recargar) sirve index.html
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html

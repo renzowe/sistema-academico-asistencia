@@ -1,7 +1,10 @@
 """Implementaciones de ProveedorCorreo."""
+import json
 import smtplib
 import ssl
 import threading
+import urllib.error
+import urllib.request
 from email.message import EmailMessage
 from email.utils import formatdate, make_msgid, parseaddr
 
@@ -85,3 +88,42 @@ class CorreoSMTP:
             if self.usuario:
                 servidor.login(self.usuario, self.password or "")
             servidor.send_message(correo)
+
+
+class CorreoBrevo:
+    """
+    Envío real por la API HTTP de Brevo (https://developers.brevo.com).
+    Útil donde el SMTP saliente está bloqueado (p. ej. el plan gratuito de Render):
+    usa HTTPS (puerto 443). El remitente de EMAIL_FROM debe estar verificado en Brevo.
+    """
+
+    URL = "https://api.brevo.com/v3/smtp/email"
+
+    def __init__(self, api_key: str, remitente: str, timeout: int = 15) -> None:
+        self.api_key, self.timeout = api_key, timeout
+        nombre, email = parseaddr(remitente)
+        self.remitente = {"email": email, **({"name": nombre} if nombre else {})}
+
+    def _cuerpo(self, mensaje: Mensaje) -> dict:
+        return {
+            "sender": self.remitente,
+            "to": [{"email": mensaje.para}],
+            "subject": mensaje.asunto,
+            "textContent": mensaje.texto,
+            "htmlContent": mensaje.html,
+        }
+
+    def enviar(self, mensaje: Mensaje) -> None:
+        peticion = urllib.request.Request(
+            self.URL,
+            data=json.dumps(self._cuerpo(mensaje)).encode("utf-8"),
+            headers={"api-key": self.api_key, "Content-Type": "application/json", "Accept": "application/json"},
+            method="POST",
+        )
+        try:
+            with urllib.request.urlopen(peticion, timeout=self.timeout) as respuesta:
+                respuesta.read()
+        except urllib.error.HTTPError as error:
+            # El detalle de Brevo explica el rechazo (clave inválida, remitente no verificado...)
+            detalle = error.read().decode("utf-8", "replace")[:300]
+            raise RuntimeError(f"Brevo rechazó el envío (HTTP {error.code}): {detalle}") from None

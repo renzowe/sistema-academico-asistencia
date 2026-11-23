@@ -41,10 +41,13 @@ services:
         value: "True"
       - key: DOCS_HABILITADOS
         value: "False"
+      # Correo por la API HTTPS de Brevo: el plan gratuito de Render bloquea el SMTP saliente
       - key: EMAIL_BACKEND
-        value: console
+        value: brevo
+      - key: BREVO_API_KEY
+        sync: false  # clave de Brevo (xkeysib-...); nunca en el repositorio
       - key: EMAIL_FROM
-        value: Sistema de Asistencia <no-reply@example.com>
+        sync: false  # remitente verificado en Brevo, p. ej. Sistema de Asistencia <tu.cuenta@gmail.com>
 
   # ─── Frontend: aplicación React compilada ──────────────────────────────────
   - type: web

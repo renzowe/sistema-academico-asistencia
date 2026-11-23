@@ -68,8 +68,10 @@ class Settings(BaseSettings):
     REENVIOS_MAX_POR_USUARIO: int = Field(default=5, ge=1)
 
     # Correo saliente. "console" imprime los correos en la terminal (desarrollo);
-    # "smtp" los envía por cualquier servidor SMTP (Gmail, Brevo, SendGrid, Mailpit...)
-    EMAIL_BACKEND: Literal["console", "smtp"] = "console"
+    # "smtp" los envía por cualquier servidor SMTP (Gmail, Brevo, SendGrid, Mailpit...);
+    # "brevo" usa la API HTTPS de Brevo (para hostings que bloquean el SMTP, como Render gratuito)
+    EMAIL_BACKEND: Literal["console", "smtp", "brevo"] = "console"
+    BREVO_API_KEY: str | None = None
     EMAIL_FROM: str = "Sistema de Asistencia <no-reply@localhost>"
     SMTP_HOST: str | None = None
     SMTP_PORT: int = Field(default=587, ge=1, le=65535)
@@ -89,6 +91,8 @@ class Settings(BaseSettings):
     def _validar_correo(self) -> "Settings":
         if self.EMAIL_BACKEND == "smtp" and not self.SMTP_HOST:
             raise ValueError("EMAIL_BACKEND=smtp requiere SMTP_HOST")
+        if self.EMAIL_BACKEND == "brevo" and not self.BREVO_API_KEY:
+            raise ValueError("EMAIL_BACKEND=brevo requiere BREVO_API_KEY")
         return self
 
     @property

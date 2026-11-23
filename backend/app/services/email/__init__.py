@@ -13,9 +13,12 @@ from fastapi import BackgroundTasks
 
 from app.core.config import settings
 from app.services.email.base import Mensaje, ProveedorCorreo
-from app.services.email.proveedores import CorreoConsola, CorreoMemoria, CorreoSMTP
+from app.services.email.proveedores import CorreoBrevo, CorreoConsola, CorreoMemoria, CorreoSMTP
 
-__all__ = ["Mensaje", "ProveedorCorreo", "CorreoConsola", "CorreoMemoria", "CorreoSMTP", "despachar", "obtener_proveedor"]
+__all__ = [
+    "Mensaje", "ProveedorCorreo", "CorreoBrevo", "CorreoConsola", "CorreoMemoria", "CorreoSMTP",
+    "despachar", "obtener_proveedor",
+]
 
 logger = logging.getLogger("app.email")
 
@@ -32,6 +35,12 @@ def _desde_configuracion() -> ProveedorCorreo:
             usuario=settings.SMTP_USER,
             password=settings.SMTP_PASSWORD,
             seguridad=settings.SMTP_SEGURIDAD,
+            timeout=settings.SMTP_TIMEOUT_SEGUNDOS,
+        )
+    if settings.EMAIL_BACKEND == "brevo":
+        return CorreoBrevo(
+            api_key=settings.BREVO_API_KEY or "",
+            remitente=settings.EMAIL_FROM,
             timeout=settings.SMTP_TIMEOUT_SEGUNDOS,
         )
     return CorreoConsola()

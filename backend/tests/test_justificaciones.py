@@ -19,7 +19,7 @@ from app.models import (
     SesionClase,
 )
 from app.models.enums import EstadoAsistencia, EstadoSesion, RolUsuario
-from app.services.almacenamiento import detectar_tipo
+from app.services.almacenamiento import detectar_tipo, obtener_almacenamiento
 from app.services.justificacion_service import motivo_no_justificable
 from tests.helpers import bearer, crear_usuario, token
 
@@ -382,3 +382,13 @@ def test_descarga_del_comprobante_con_permisos(client, db, auth_estudiante, auth
 def test_descarga_sin_comprobante(client, auth_estudiante, ausencia):
     j = _justificar(client, auth_estudiante, ausencia.id)
     assert client.get(f"{API}/justificaciones/{j['id']}/documento", headers=auth_estudiante).status_code == 404
+
+
+def test_comprobante_cuyo_archivo_ya_no_existe(client, db, auth_estudiante, ausencia):
+    """Si el archivo se perdió (disco efímero), la API responde 404 con un mensaje, no un 500."""
+    j = _justificar(client, auth_estudiante, ausencia.id, archivo=("certificado.pdf", PDF, "application/pdf"))
+    clave = db.get(Justificacion, uuid.UUID(j["id"])).documento_clave
+    obtener_almacenamiento().eliminar(clave)
+    resp = client.get(f"{API}/justificaciones/{j['id']}/documento", headers=auth_estudiante)
+    assert resp.status_code == 404
+    assert resp.json()["detail"] == "El archivo del comprobante ya no está disponible en el servidor"

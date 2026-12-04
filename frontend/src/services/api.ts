@@ -81,9 +81,25 @@ type ConfigReintentable = InternalAxiosRequestConfig & { _reintentado?: boolean 
 /** Endpoints cuyo 401 no significa "access token expirado". */
 const RUTAS_SIN_REFRESH = [`${AUTH_PREFIX}/login`, `${AUTH_PREFIX}/refresh`, `${AUTH_PREFIX}/logout`]
 
+/**
+ * En las descargas (responseType: 'blob') el cuerpo de un error JSON llega como Blob:
+ * se convierte a objeto para que mensajeDeError pueda leer su "detail".
+ */
+async function errorBlobAJson(error: AxiosError): Promise<void> {
+  const datos = error.response?.data
+  if (datos instanceof Blob && datos.type.includes('json')) {
+    try {
+      error.response!.data = JSON.parse(await datos.text())
+    } catch {
+      /* cuerpo no válido: se conserva el genérico */
+    }
+  }
+}
+
 api.interceptors.response.use(
   (response) => response,
   async (error: AxiosError) => {
+    await errorBlobAJson(error)
     const original = error.config as ConfigReintentable | undefined
     const esRutaAuth = RUTAS_SIN_REFRESH.some((ruta) => original?.url?.endsWith(ruta))
 

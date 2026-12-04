@@ -1,6 +1,6 @@
 import { AxiosError, type AxiosAdapter, type AxiosResponse, type InternalAxiosRequestConfig } from 'axios'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import api, { refreshClient } from './api'
+import api, { mensajeDeError, refreshClient } from './api'
 import { onSessionExpired, tokenStore } from './tokenStore'
 
 type Peticion = { url?: string; authorization?: string; withCredentials?: boolean }
@@ -112,5 +112,20 @@ describe('Interceptor de auto-refresh', () => {
     await expect(api.get('/api/v1/protegido')).rejects.toBeInstanceOf(AxiosError)
     expect(peticionesApi).toHaveLength(2) // original + un único reintento
     expect(peticionesRefresh).toHaveLength(1)
+  })
+})
+
+describe('Errores de descargas (responseType blob)', () => {
+  afterEach(() => {
+    api.defaults.adapter = adaptadorOriginalApi
+  })
+
+  it('convierte el cuerpo JSON del error para que mensajeDeError muestre el detalle', async () => {
+    const cuerpo = new Blob([JSON.stringify({ detail: 'El archivo del comprobante ya no está disponible en el servidor' })], {
+      type: 'application/json',
+    })
+    api.defaults.adapter = (config) => responder(config, 404, cuerpo)
+    const error = await api.get('/api/v1/archivo', { responseType: 'blob' }).catch((e: unknown) => e)
+    expect(mensajeDeError(error, 'genérico')).toBe('El archivo del comprobante ya no está disponible en el servidor')
   })
 })

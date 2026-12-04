@@ -373,5 +373,10 @@ def documento(db: Session, usuario: Usuario, justificacion_id: uuid.UUID) -> Doc
     j = _fila_accesible(db, usuario, justificacion_id)[0]
     if j.documento_clave is None:
         raise NotFoundError("La justificación no tiene comprobante adjunto")
-    contenido = obtener_almacenamiento().leer(j.documento_clave)
+    try:
+        contenido = obtener_almacenamiento().leer(j.documento_clave)
+    except FileNotFoundError:
+        # El registro existe pero el archivo no (p. ej. disco efímero del hosting reiniciado):
+        # respuesta controlada en lugar de un error 500
+        raise NotFoundError("El archivo del comprobante ya no está disponible en el servidor") from None
     return Documento(contenido=contenido, tipo_mime=j.documento_tipo, nombre=j.documento_nombre or "comprobante")
